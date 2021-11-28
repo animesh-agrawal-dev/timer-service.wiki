@@ -67,3 +67,39 @@ If this condition arises, the System will by default throw an Error. A key force
 * Condition 3: group_id is NOT provided.
 
 In this case the system auto assigns a group_id and works exactly the same as when group_id is provided.
+
+
+# Scheduler
+
+There is a total of 5 schedulers currently and designed in a manager to be increased based on utilization.
+Start Point for schedulers: com.indmoney.INDtimer.configs.BeanInitializer#startScheduler
+Main Code for all schedulers: com.indmoney.INDtimer.tasks.TimerEventsProducer
+Each of the 5 schedulers listen to a particular partition. All of them maintain their offsets and last read message in the offset table in DynamoDB.
+
+Task:
+
+* Query DynamoDB for all events from last produced group_id and epoch, to current epoch for each partition.
+* Check Destination of each event and send event to each destination
+* maintain offset in Offset Table
+
+# Destinations
+## SQS
+* connector: com.indmoney.INDtimer.connectors.SqsProducerConnector
+* Produces the event in the provided SQS topic URL.
+
+## Kafka
+* connector: com.indmoney.INDtimer.connectors.KafkaProducerConnector
+* Produces event into the provided topic in Avro Format.
+* Avro Namespace: time.service.events name: TimeServicePayload
+
+## API
+* For API all events are produced into an Internal SQS topic to provide for retry functionality. 
+* Queue: INDTimerQueue
+* Consumer for SQS: com.indmoney.INDtimer.tasks.SqsConsumer
+* connector: com.indmoney.INDtimer.connectors.ApiProducerConnector
+
+## Related Documents :paperclip: 
+https://medium.com/@aanimesh23/how-to-schedule-deliveries-of-events-with-a-configurable-time-98060e233238
+
+
+ 
